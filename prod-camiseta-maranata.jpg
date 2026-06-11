@@ -1,0 +1,132 @@
+import { PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
+
+const prisma = new PrismaClient()
+
+async function main() {
+  // Admin user
+  const hash = await bcrypt.hash('admin123', 10)
+  await prisma.user.upsert({
+    where: { email: 'admin@criastyle.com.br' },
+    update: {},
+    create: {
+      email: 'admin@criastyle.com.br',
+      password: hash,
+      name: 'Admin CRIA STYLE',
+      role: 'ADMIN',
+    },
+  })
+
+  // Categories
+  const cats = [
+    { name: 'Bonés', slug: 'bones', description: 'Estilo, presença e identidade.', icon: '🧢' },
+    { name: 'Camisetas', slug: 'camisetas', description: 'Oversized, estampas exclusivas.', icon: '👕' },
+    { name: 'Óculos', slug: 'oculos', description: 'O detalhe que muda sua presença.', icon: '🕶️' },
+    { name: 'Acessórios', slug: 'acessorios', description: 'Complete seu visual.', icon: '💎' },
+  ]
+  for (const cat of cats) {
+    await prisma.category.upsert({
+      where: { slug: cat.slug },
+      update: {},
+      create: cat,
+    })
+  }
+
+  // Sample products
+  const bonesCat = await prisma.category.findUnique({ where: { slug: 'bones' } })
+  const camisetasCat = await prisma.category.findUnique({ where: { slug: 'camisetas' } })
+  const oculosCat = await prisma.category.findUnique({ where: { slug: 'oculos' } })
+
+  if (bonesCat) {
+    await prisma.product.upsert({
+      where: { slug: 'bone-panda-red' },
+      update: {},
+      create: {
+        name: 'Boné Panda Red',
+        slug: 'bone-panda-red',
+        description: 'Boné snapback exclusivo com bordado Panda CRIA STYLE. Ajuste traseiro para tamanho único.',
+        price: 129.90,
+        stock: 50,
+        sizes: ['Único'],
+        colors: ['Vermelho', 'Preto'],
+        featured: true,
+        categoryId: bonesCat.id,
+      },
+    })
+  }
+
+  if (camisetasCat) {
+    await prisma.product.upsert({
+      where: { slug: 'camiseta-panda-oversized' },
+      update: {},
+      create: {
+        name: 'Camiseta Panda Oversized',
+        slug: 'camiseta-panda-oversized',
+        description: 'Camiseta oversized 100% algodão premium. Estampa exclusiva Panda CRIA STYLE nas costas.',
+        price: 159.90,
+        stock: 80,
+        sizes: ['P', 'M', 'G', 'GG', 'XG'],
+        colors: ['Branco', 'Preto', 'Areia'],
+        featured: true,
+        categoryId: camisetasCat.id,
+      },
+    })
+    await prisma.product.upsert({
+      where: { slug: 'camiseta-maranata-brown' },
+      update: {},
+      create: {
+        name: 'Camiseta Maranata Brown',
+        slug: 'camiseta-maranata-brown',
+        description: 'Camiseta oversized cor marrom exclusiva, estampa premium MARANATA.',
+        price: 149.90,
+        stock: 60,
+        sizes: ['P', 'M', 'G', 'GG'],
+        colors: ['Marrom'],
+        featured: true,
+        categoryId: camisetasCat.id,
+      },
+    })
+  }
+
+  if (oculosCat) {
+    await prisma.product.upsert({
+      where: { slug: 'oculos-cria-urban-black' },
+      update: {},
+      create: {
+        name: 'Óculos Cria Urban Black',
+        slug: 'oculos-cria-urban-black',
+        description: 'Óculos escuros modelo Urban, armação preta fosca, lentes escuras UV400.',
+        price: 199.90,
+        stock: 30,
+        sizes: ['Único'],
+        colors: ['Preto'],
+        featured: true,
+        categoryId: oculosCat.id,
+      },
+    })
+  }
+
+  // Banner
+  await prisma.banner.upsert({
+    where: { id: 'banner-hero-1' },
+    update: {},
+    create: {
+      id: 'banner-hero-1',
+      title: 'SUA RUA. SUA HISTÓRIA. SEU ESTILO.',
+      subtitle: 'NASCIDO NA RUA. FEITO PRA SE DESTACAR.',
+      text: 'Streetwear criado para quem carrega atitude em cada passo.',
+      buttonText: 'VER COLEÇÃO',
+      buttonUrl: '/produtos',
+      imageUrl: 'https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1200&q=80',
+      publicId: 'cria-style/banners/hero-default',
+      active: true,
+      order: 0,
+    },
+  })
+
+  console.log('✅ Seed concluído!')
+}
+
+main()
+  .catch(console.error)
+  .finally(() => prisma.$disconnect())
